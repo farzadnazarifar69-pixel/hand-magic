@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>جادوی دست</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&family=Vazirmatn:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="hark-hero.css" />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0a1f; overscroll-behavior: none; }
+      .x-game { position: fixed; inset: 0; font-family: "Vazirmatn", var(--sans); color: #f5f5f7; touch-action: none; user-select: none; -webkit-user-select: none; }
+      .x-game canvas#x-stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .x-video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+      .x-hud { position: absolute; top: max(10px, env(safe-area-inset-top)); inset-inline: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+      .x-hud__group { display: flex; gap: 8px; align-items: center; pointer-events: auto; }
+      .x-badge { font: var(--type-label); font-family: inherit; background: rgb(29 29 31 / 0.55); backdrop-filter: var(--hark-blur); -webkit-backdrop-filter: var(--hark-blur); border: 1px solid rgb(255 255 255 / 0.14); border-radius: var(--r-pill); padding: 8px 14px; min-height: 36px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; }
+      .x-iconbtn { min-width: var(--tap); min-height: var(--tap); border-radius: var(--r-pill); border: 1px solid rgb(255 255 255 / 0.18); background: rgb(29 29 31 / 0.55); color: #f5f5f7; font: var(--type-label); font-family: inherit; padding: 0 14px; cursor: pointer; backdrop-filter: var(--hark-blur); -webkit-backdrop-filter: var(--hark-blur); }
+      .x-hearts { color: #ff6b8b; letter-spacing: 2px; }
+      .x-spell { position: absolute; top: 22%; inset-inline: 0; text-align: center; font: var(--type-display); font-family: inherit; text-shadow: 0 0 24px #b78bff; opacity: 0; transition: opacity var(--dur-quick) var(--ease-out); pointer-events: none; }
+      .x-spell.is-on { opacity: 1; }
+      .x-pose { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); inset-inline: 0; text-align: center; font: var(--type-small); font-family: inherit; color: #c9c3ff; pointer-events: none; }
+      .x-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--gutter); background: rgb(11 10 31 / 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+      .x-overlay[hidden] { display: none; }
+      .x-panel { max-width: 380px; width: 100%; text-align: center; background: rgb(29 29 31 / 0.66); border: 1px solid rgb(255 255 255 / 0.12); border-radius: var(--r-xl); padding: 28px 22px; box-sizing: border-box; }
+      .x-panel h1 { font: var(--type-display); font-family: inherit; margin: 0 0 8px; }
+      .x-panel h2 { font: var(--type-title); font-family: inherit; margin: 0 0 8px; }
+      .x-panel p { font: var(--type-body); font-family: inherit; color: #c7c7cc; margin: 0 0 16px; }
+      .x-big { min-height: 52px; min-width: 180px; border: 0; border-radius: var(--r-pill); background: linear-gradient(135deg, #9b6bff, #5b8cff); color: #fff; font: var(--type-lede); font-family: inherit; cursor: pointer; box-shadow: 0 6px 30px rgb(155 107 255 / 0.45); }
+      .x-err { color: #ffb3c1 !important; font: var(--type-small) !important; font-family: inherit !important; }
+      .x-book { list-style: none; margin: 0 0 18px; padding: 0; text-align: start; display: grid; gap: 8px; }
+      .x-book li { background: rgb(255 255 255 / 0.06); border-radius: var(--r-s); padding: 10px 12px; font: var(--type-small); font-family: inherit; color: #d1d1d6; }
+      .x-book b { display: block; font: var(--type-body-strong); font-family: inherit; color: #fff; margin-bottom: 2px; }
+      .x-mode { font: var(--type-caption) !important; font-family: inherit !important; color: #a1a1a6 !important; margin-top: 12px !important; margin-bottom: 0 !important; }
+    </style>
+  </head>
+  <body>
+    <div class="page" id="top">
+      <div class="x-game" id="game">
+        <canvas id="x-stage"></canvas>
+        <video id="x-video" class="x-video" playsinline muted autoplay></video>
+
+        <div class="x-hud">
+          <div class="x-hud__group">
+            <span class="x-badge">امتیاز <b id="x-score">0</b></span>
+            <span class="x-badge x-hearts" id="x-hearts" aria-label="جان">♥♥♥♥♥</span>
+          </div>
+          <div class="x-hud__group">
+            <button class="x-iconbtn" id="x-book-btn" type="button">کتاب طلسم</button>
+            <button class="x-iconbtn" id="x-mute" type="button" aria-label="صدا">🔊</button>
+          </div>
+        </div>
+        <div class="x-spell" id="x-spell"></div>
+        <div class="x-pose" id="x-pose"></div>
+
+        <div class="x-overlay" id="x-start">
+          <div class="x-panel">
+            <h1>جادوی دست</h1>
+            <p>با حرکت دستت جلوی دوربین جادو کن و از برج در برابر روح‌های بنفش دفاع کن.</p>
+            <button class="x-big" id="x-go" type="button">شروع بازی</button>
+            <p class="x-err" id="x-err" hidden></p>
+            <p class="x-mode">پیش‌نمایش آزمایشی · دوربین جلو</p>
+          </div>
+        </div>
+
+        <div class="x-overlay" id="x-over" hidden>
+          <div class="x-panel">
+            <h2>برج سقوط کرد!</h2>
+            <p>امتیاز تو: <b id="x-final">0</b></p>
+            <button class="x-big" id="x-again" type="button">دوباره</button>
+          </div>
+        </div>
+
+        <div class="x-overlay" id="x-book" hidden>
+          <div class="x-panel">
+            <h2>کتاب طلسم</h2>
+            <ul class="x-book">
+              <li><b>⚔️ شکاف (Cleave)</b>انگشت اشاره رو بگیر و سریع بکش تا روح‌ها رو ببری.</li>
+              <li><b>🛡️ سپر (Shield)</b>کف دستت رو باز نگه دار تا برج محافظت بشه.</li>
+              <li><b>🔥 گوی آتش (Fireball)</b>مشت کن، کمی نگه دار، بعد دستت رو باز کن.</li>
+              <li><b>⚡ صاعقه (Lightning)</b>شست و اشاره رو به هم بچسبون (نیشگون).</li>
+              <li><b>🌪️ باد (Wind)</b>دستت رو سریع رو به بالا پرتاب کن تا همه عقب برن.</li>
+            </ul>
+            <p class="x-mode" id="x-touch-help" hidden>حالت لمسی: کشیدن = شکاف · ضربه = صاعقه · نگه‌داشتن و رها کردن = گوی آتش · دو انگشت = سپر · کشیدن سریع به بالا = باد</p>
+            <p></p>
+            <button class="x-big" id="x-book-close" type="button">بستن</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="hark.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        var MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+        var MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+        var $ = function (id) { return document.getElementById(id); };
+        var cv = $("x-stage"), ctx = cv.getContext("2d"), video = $("x-video");
+        var W = 0, H = 0, DPR = 1;
+        function resize() {
+          DPR = Math.min(window.devicePixelRatio || 1, 2);
+          W = window.innerWidth; H = window.innerHeight;
+          cv.width = W * DPR; cv.height = H * DPR;
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          makeStars();
+        }
+
+        /* ---------- audio ---------- */
+        var actx = null, muted = false;
+        function blip(f, dur, type, f2, vol) {
+          if (muted || !actx) return;
+          var t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+          o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+          if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+          g.gain.setValueAtTime(vol || 0.15, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+        }
+        function noise(dur, vol) {
+          if (muted || !actx) return;
+          var n = Math.floor(actx.sampleRate * dur), b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0);
+          for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+          var s = actx.createBufferSource(), g = actx.createGain(); g.gain.value = vol || 0.2;
+          s.buffer = b; s.connect(g); g.connect(actx.destination); s.start();
+        }
+        var SFX = {
+          cleave: function () { noise(0.15, 0.18); blip(900, 0.12, "sawtooth", 300, 0.06); },
+          shield: function () { blip(300, 0.3, "triangle", 600, 0.1); },
+          fire: function () { blip(200, 0.4, "sawtooth", 60, 0.12); noise(0.35, 0.2); },
+          bolt: function () { noise(0.25, 0.3); blip(1400, 0.2, "square", 200, 0.06); },
+          wind: function () { noise(0.5, 0.15); blip(400, 0.5, "sine", 1200, 0.06); },
+          kill: function () { blip(700, 0.08, "square", 1100, 0.05); },
+          hurt: function () { blip(160, 0.3, "square", 80, 0.12); },
+          charge: function () { blip(220, 0.15, "sine", 440, 0.05); },
+          over: function () { blip(400, 0.8, "triangle", 80, 0.15); }
+        };
+        $("x-mute").onclick = function () { muted = !muted; this.textContent = muted ? "🔇" : "🔊"; };
+
+        /* ---------- scene ---------- */
+        var stars = [];
+        function makeStars() {
+          stars = [];
+          for (var i = 0; i < 90; i++) stars.push({ x: Math.random() * W, y: Math.random() * H * 0.75, r: Math.random() * 1.4 + 0.3, p: Math.random() * 6 });
+        }
+        function tower() { return { x: W / 2, y: H - 150, base: H } }
+        function drawScene(t) {
+          var g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, "#07061a"); g.addColorStop(0.6, "#1a1442"); g.addColorStop(1, "#2b1f55");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+          for (var i = 0; i < stars.length; i++) {
+            var s = stars[i]; ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(t / 900 + s.p));
+            ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = "#f4efd0"; ctx.shadowColor = "#f4efd0"; ctx.shadowBlur = 30;
+          ctx.beginPath(); ctx.arc(W * 0.18, H * 0.16, 26, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+          ctx.fillStyle = "#120e2c"; ctx.beginPath(); ctx.moveTo(0, H);
+          for (var x = 0; x <= W; x += 20) ctx.lineTo(x, H - 70 - Math.sin(x / 90) * 18 - Math.sin(x / 37) * 6);
+          ctx.lineTo(W, H); ctx.fill();
+          var T = tower(), tw = 60;
+          ctx.fillStyle = "#2a2350"; ctx.fillRect(T.x - tw / 2, T.y, tw, H - T.y);
+          ctx.fillStyle = "#352c66";
+          for (var k = -1; k <= 1; k++) ctx.fillRect(T.x + k * 22 - 8, T.y - 14, 16, 14);
+          ctx.fillStyle = "#3e3478"; ctx.beginPath(); ctx.moveTo(T.x - 40, T.y - 14); ctx.lineTo(T.x, T.y - 70); ctx.lineTo(T.x + 40, T.y - 14); ctx.fill();
+          ctx.fillStyle = "#ffd27a"; ctx.shadowColor = "#ffb347"; ctx.shadowBlur = 16;
+          ctx.fillRect(T.x - 7, T.y + 24, 14, 20); ctx.fillRect(T.x - 7, T.y + 70, 14, 20); ctx.shadowBlur = 0;
+          var o = 0.7 + 0.3 * Math.sin(t / 300);
+          ctx.fillStyle = "rgba(183,139,255," + o + ")"; ctx.shadowColor = "#b78bff"; ctx.shadowBlur = 24;
+          ctx.beginPath(); ctx.arc(T.x, T.y - 78, 7, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+        }
+
+        /* ---------- state ---------- */
+        var S, running = false, mode = "hand", landmarker = null;
+        function reset() {
+          S = {
+            score: 0, hearts: 5, enemies: [], bolts: [], fx: [], parts: [], trail: [],
+            spawnT: 0, shield: 0, cd: { cleave: 0, wind: 0, bolt: 0, fire: 0 },
+            cur: { x: W / 2, y: H / 2, seen: false }, pose: "none", rawPose: "none", poseN: 0,
+            fistStart: 0, charging: false, hurtT: 0, lastLm: null
+          };
+          updHud();
+        }
+        function updHud() {
+          $("x-score").textContent = S.score;
+          var h = ""; for (var i = 0; i < 5; i++) h += i < S.hearts ? "♥" : "♡";
+          $("x-hearts").textContent = h;
+        }
+        var spellTimer = 0;
+        function showSpell(name) {
+          var el = $("x-spell"); el.textContent = name; el.classList.add("is-on");
+          clearTimeout(spellTimer); spellTimer = setTimeout(function () { el.classList.remove("is-on"); }, 900);
+        }
+
+        /* ---------- enemies ---------- */
+        function spawn() {
+          var side = Math.random();
+          var x = side < 0.6 ? Math.random() * W : side < 0.8 ? -30 : W + 30;
+          var y = side < 0.6 ? -30 : Math.random() * H * 0.5;
+          S.enemies.push({ x: x, y: y, r: 16 + Math.random() * 8, ph: Math.random() * 6, shooter: Math.random() < 0.3 + Math.min(S.score, 40) / 200, cool: 1.5 + Math.random() * 2, push: 0, pvx: 0, pvy: 0 });
+        }
+        function burst(x, y, col, n, sp) {
+          for (var i = 0; i < n; i++) {
+            var a = Math.random() * 7, v = (Math.random() * 0.7 + 0.3) * (sp || 220);
+            S.parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.6 + Math.random() * 0.4, max: 1, col: col, r: 2 + Math.random() * 2.5 });
+          }
+        }
+        function kill(e) {
+          var i = S.enemies.indexOf(e); if (i < 0) return;
+          S.enemies.splice(i, 1); S.score++; updHud(); burst(e.x, e.y, "#c89bff", 18); SFX.kill();
+        }
+        function hurt() {
+          S.hearts--; S.hurtT = 0.4; updHud(); SFX.hurt();
+          if (navigator.vibrate) navigator.vibrate(80);
+          if (S.hearts <= 0) gameOver();
+        }
+
+        /* ---------- spells ---------- */
+        function segDist(px, py, ax, ay, bx, by) {
+          var dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0;
+          t = Math.max(0, Math.min(1, t)); var x = ax + t * dx - px, y = ay + t * dy - py; return Math.sqrt(x * x + y * y);
+        }
+        function castCleave(a, b) {
+          S.fx.push({ k: "slash", ax: a.x, ay: a.y, bx: b.x, by: b.y, life: 0.3, max: 0.3 });
+          SFX.cleave(); showSpell("شکاف ⚔️");
+          S.enemies.slice().forEach(function (e) { if (segDist(e.x, e.y, a.x, a.y, b.x, b.y) < e.r + 34) kill(e); });
+          S.bolts = S.bolts.filter(function (o) { return segDist(o.x, o.y, a.x, a.y, b.x, b.y) > 24; });
+        }
+        function castWind() {
+          SFX.wind(); showSpell("باد 🌪️");
+          S.fx.push({ k: "wind", life: 0.7, max: 0.7 });
+          S.bolts = [];
+          var T = tower();
+          S.enemies.slice().forEach(function (e) {
+            var dx = e.x - T.x, dy = e.y - T.y, d = Math.hypot(dx, dy) || 1;
+            e.pvx = dx / d * 700; e.pvy = Math.min(dy / d * 700, -500); e.push = 0.8;
+            if (Math.random() < 0.35) kill(e);
+          });
+        }
+        function castBolt() {
+          var c = S.cur, best = null, bd = 1e9;
+          S.enemies.forEach(function (e) { var d = Math.hypot(e.x - c.x, e.y - c.y); if (d < bd) { bd = d; best = e; } });
+          SFX.bolt(); showSpell("صاعقه ⚡");
+          if (!best) { S.fx.push({ k: "bolt", pts: zig(c.x, -10, c.x, c.y), life: 0.3, max: 0.3 }); return; }
+          S.fx.push({ k: "bolt", pts: zig(best.x, -10, best.x, best.y), life: 0.35, max: 0.35 });
+          var second = null; bd = 1e9;
+          S.enemies.forEach(function (e) { if (e === best) return; var d = Math.hypot(e.x - best.x, e.y - best.y); if (d < bd && d < 220) { bd = d; second = e; } });
+          if (second) { S.fx.push({ k: "bolt", pts: zig(best.x, best.y, second.x, second.y), life: 0.35, max: 0.35 }); kill(second); }
+          kill(best); S.fx.push({ k: "flash", life: 0.15, max: 0.15 });
+        }
+        function zig(ax, ay, bx, by) {
+          var pts = [], n = 9;
+          for (var i = 0; i <= n; i++) { var t = i / n, j = i && i < n ? (Math.random() - 0.5) * 40 : 0; pts.push([ax + (bx - ax) * t + j, ay + (by - ay) * t + j * 0.3]); }
+          return pts;
+        }
+        function castFire() {
+          var c = S.cur, best = null, bd = 1e9;
+          S.enemies.forEach(function (e) { var d = Math.hypot(e.x - c.x, e.y - c.y); if (d < bd) { bd = d; best = e; } });
+          var tx = best ? best.x : c.x, ty = best ? best.y : c.y - 200;
+          SFX.fire(); showSpell("گوی آتش 🔥");
+          S.fx.push({ k: "fireball", x: c.x, y: c.y, tx: tx, ty: ty, target: best, life: 2, max: 2 });
+        }
+        function explode(x, y) {
+          S.fx.push({ k: "boom", x: x, y: y, life: 0.5, max: 0.5 }); noise(0.4, 0.3);
+          burst(x, y, "#ff9a3c", 30, 320);
+          S.enemies.slice().forEach(function (e) { if (Math.hypot(e.x - x, e.y - y) < 130) kill(e); });
+          S.bolts = S.bolts.filter(function (o) { return Math.hypot(o.x - x, o.y - y) > 130; });
+        }
+
+        /* ---------- gesture logic (shared by hand + touch) ---------- */
+        function setPose(p) {
+          if (p === S.rawPose) S.poseN++; else { S.rawPose = p; S.poseN = 1; }
+          if (S.poseN >= 3 || mode === "touch") {
+            if (p !== S.pose) onPoseChange(S.pose, p);
+            S.pose = p;
+          }
+        }
+        function onPoseChange(from, to) {
+          var now = performance.now();
+          if (to === "fist") { S.fistStart = now; S.charging = true; SFX.charge(); }
+          if (from === "fist") {
+            S.charging = false;
+            if (to === "open" && now - S.fistStart > 350 && now > S.cd.fire) { S.cd.fire = now + 500; castFire(); }
+          }
+          if (to === "pinch" && now > S.cd.bolt) { S.cd.bolt = now + 500; castBolt(); }
+          if (to === "open" && from !== "fist") SFX.shield();
+        }
+        function moveCursor(x, y) {
+          var c = S.cur, now = performance.now();
+          if (!c.seen) { c.x = x; c.y = y; c.seen = true; }
+          c.x += (x - c.x) * 0.6; c.y += (y - c.y) * 0.6;
+          S.trail.push({ x: c.x, y: c.y, t: now });
+          while (S.trail.length && now - S.trail[0].t > 400) S.trail.shift();
+          if (Math.random() < 0.6) S.parts.push({ x: c.x, y: c.y, vx: (Math.random() - 0.5) * 40, vy: (Math.random() - 0.5) * 40 + 20, life: 0.5, max: 0.5, col: "#e6d4ff", r: 1.5 + Math.random() * 2 });
+          // velocity over last ~90ms
+          var old = null;
+          for (var i = S.trail.length - 1; i >= 0; i--) { if (now - S.trail[i].t > 90) { old = S.trail[i]; break; } }
+          if (!old) return;
+          var dt = (now - old.t) / 1000, vx = (c.x - old.x) / dt, vy = (c.y - old.y) / dt, sp = Math.hypot(vx, vy);
+          var m = Math.min(W, H);
+          if (vy < -2.4 * H && Math.abs(vy) > 2 * Math.abs(vx) && S.pose !== "fist" && S.pose !== "pinch" && now > S.cd.wind && (mode === "touch" || S.pose === "open")) {
+            S.cd.wind = now + 1500; S.cd.cleave = now + 300; castWind(); return;
+          }
+          if (S.pose === "point" && sp > 2.6 * m && now > S.cd.cleave) { S.cd.cleave = now + 220; castCleave(old, { x: c.x, y: c.y }); }
+        }
+
+        /* ---------- hand tracking ---------- */
+        function d3(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+        function classify(lm) {
+          var hs = d3(lm[0], lm[9]);
+          var ext = [8, 12, 16, 20].map(function (i) { return d3(lm[0], lm[i]) > d3(lm[0], lm[i - 2]) * 1.12; });
+          var n = ext.filter(Boolean).length;
+          if (d3(lm[4], lm[8]) < hs * 0.28 && !ext[0]) return "pinch";
+          if (d3(lm[4], lm[8]) < hs * 0.22) return "pinch";
+          if (n >= 4) return "open";
+          if (n === 0) return "fist";
+          if (ext[0] && !ext[2] && !ext[3]) return "point";
+          return "other";
+        }
+        function mapX(nx) { return Math.max(0, Math.min(W, W * (0.5 + (0.5 - nx) * 1.35))); }
+        function mapY(ny) { return Math.max(0, Math.min(H, H * (0.5 + (ny - 0.5) * 1.35))); }
+        var lastVT = -1;
+        function track() {
+          if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return;
+          lastVT = video.currentTime;
+          var res;
+          try { res = landmarker.detectForVideo(video, performance.now()); } catch (e) { return; }
+          var lm = res && res.landmarks && res.landmarks[0];
+          S.lastLm = lm || null;
+          if (!lm) { setPose("none"); S.cur.seen = false; return; }
+          setPose(classify(lm));
+          var tip = S.pose === "fist" || S.pose === "open" ? lm[9] : lm[8];
+          moveCursor(mapX(tip.x), mapY(tip.y));
+        }
+        var POSE_FA = { none: "دستی دیده نمی‌شود", open: "کف دست باز", fist: "مشت", point: "اشاره", pinch: "نیشگون", other: "…" };
+
+        /* ---------- touch fallback ---------- */
+        var touch = { down: false, t0: 0, x0: 0, y0: 0, moved: 0, n: 0, lastMove: 0 };
+        function tpos(e) { var p = e.touches ? e.touches[0] || e.changedTouches[0] : e; return { x: p.clientX, y: p.clientY }; }
+        function tStart(e) {
+          if (mode !== "touch" || !running) return;
+          e.preventDefault();
+          var p = tpos(e), now = performance.now();
+          touch.n = e.touches ? e.touches.length : 1;
+          if (!touch.down) { touch.down = true; touch.t0 = now; touch.lastMove = now; touch.x0 = p.x; touch.y0 = p.y; touch.moved = 0; S.cur.seen = false; }
+          setPose(touch.n >= 2 ? "open" : "point");
+          moveCursor(p.x, p.y);
+        }
+        function tMove(e) {
+          if (mode !== "touch" || !touch.down) return;
+          e.preventDefault();
+          var p = tpos(e), now = performance.now();
+          var step = Math.hypot(p.x - S.cur.x, p.y - S.cur.y);
+          touch.moved = Math.max(touch.moved, Math.hypot(p.x - touch.x0, p.y - touch.y0));
+          if (step > 6) touch.lastMove = now;
+          if (S.pose === "fist" && step > 25) setPose("point");
+          moveCursor(p.x, p.y);
+        }
+        function tEnd(e) {
+          if (mode !== "touch" || !touch.down) return;
+          e.preventDefault();
+          var left = e.touches ? e.touches.length : 0;
+          if (left > 0) { touch.n = left; if (left < 2 && S.pose === "open") setPose("point"); return; }
+          var now = performance.now();
+          if (S.pose === "fist") setPose("open");
+          else if (now - touch.t0 < 250 && touch.moved < 16 && now > S.cd.bolt) { S.cd.bolt = now + 300; castBolt(); }
+          touch.down = false; setPose("none"); S.cur.seen = false;
+        }
+        function touchTick(now) {
+          if (mode === "touch" && touch.down && touch.n < 2 && S.pose === "point" && now - touch.lastMove > 450 && now - touch.t0 > 450) setPose("fist");
+        }
+        cv.addEventListener("touchstart", tStart, { passive: false });
+        cv.addEventListener("touchmove", tMove, { passive: false });
+        cv.addEventListener("touchend", tEnd, { passive: false });
+        cv.addEventListener("touchcancel", tEnd, { passive: false });
+        cv.addEventListener("mousedown", function (e) { tStart(e); var mv = function (ev) { tMove(ev); }, up = function (ev) { tEnd(ev); removeEventListener("mousemove", mv); removeEventListener("mouseup", up); }; addEventListener("mousemove", mv); addEventListener("mouseup", up); });
+
+        /* ---------- update ---------- */
+        function update(dt, now) {
+          var T = tower(), tx = T.x, ty = T.y - 30;
+          S.shield = S.pose === "open" ? Math.min(1, S.shield + dt * 6) : Math.max(0, S.shield - dt * 4);
+          var SR = 110, shieldOn = S.shield > 0.5;
+          S.spawnT -= dt;
+          if (S.spawnT <= 0) { spawn(); S.spawnT = Math.max(0.6, 2.2 - S.score * 0.03) * (0.7 + Math.random() * 0.6); }
+          var speed = 34 + Math.min(S.score, 60) * 0.9;
+          for (var i = S.enemies.length - 1; i >= 0; i--) {
+            var e = S.enemies[i]; e.ph += dt * 3;
+            if (e.push > 0) { e.push -= dt; e.x += e.pvx * dt; e.y += e.pvy * dt; e.pvx *= 0.94; e.pvy *= 0.94; }
+            else {
+              var dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy) || 1;
+              var stop = e.shooter && d < 260 && d > 200;
+              if (!stop) { e.x += (dx / d * speed + Math.cos(e.ph) * 30) * dt; e.y += (dy / d * speed + Math.sin(e.ph * 1.3) * 18) * dt; }
+            }
+            e.x = Math.max(-60, Math.min(W + 60, e.x)); if (e.y < -80) e.y = -80;
+            var dd = Math.hypot(tx - e.x, ty - e.y);
+            if (shieldOn && dd < SR + e.r) { burst(e.x, e.y, "#8fd3ff", 10); kill(e); continue; }
+            if (dd < 34) { S.enemies.splice(i, 1); burst(e.x, e.y, "#ff6b8b", 20); hurt(); if (!running) return; continue; }
+            if (e.shooter && e.y > 20) {
+              e.cool -= dt;
+              if (e.cool <= 0) {
+                e.cool = 2.5 + Math.random() * 2;
+                var bd = Math.hypot(tx - e.x, ty - e.y) || 1;
+                S.bolts.push({ x: e.x, y: e.y, vx: (tx - e.x) / bd * 170, vy: (ty - e.y) / bd * 170 });
+                blip(500, 0.1, "triangle", 250, 0.04);
+              }
+            }
+          }
+          for (var b = S.bolts.length - 1; b >= 0; b--) {
+            var o = S.bolts[b]; o.x += o.vx * dt; o.y += o.vy * dt;
+            var od = Math.hypot(tx - o.x, ty - o.y);
+            if (shieldOn && od < SR) { S.bolts.splice(b, 1); burst(o.x, o.y, "#8fd3ff", 8, 150); blip(1200, 0.06, "sine", 600, 0.05); continue; }
+            if (od < 30) { S.bolts.splice(b, 1); hurt(); if (!running) return; continue; }
+            if (o.x < -50 || o.x > W + 50 || o.y > H + 50) S.bolts.splice(b, 1);
+          }
+          for (var f = S.fx.length - 1; f >= 0; f--) {
+            var x = S.fx[f]; x.life -= dt;
+            if (x.k === "fireball") {
+              if (x.target && S.enemies.indexOf(x.target) >= 0) { x.tx = x.target.x; x.ty = x.target.y; }
+              var fdx = x.tx - x.x, fdy = x.ty - x.y, fd = Math.hypot(fdx, fdy);
+              var st = 620 * dt;
+              if (fd <= st || x.life <= 0) { explode(x.tx, x.ty); S.fx.splice(f, 1); continue; }
+              x.x += fdx / fd * st; x.y += fdy / fd * st;
+              S.parts.push({ x: x.x, y: x.y, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60, life: 0.4, max: 0.4, col: Math.random() < 0.5 ? "#ffcc4d" : "#ff6a2b", r: 3 + Math.random() * 3 });
+            }
+            if (x.life <= 0) S.fx.splice(f, 1);
+          }
+          for (var p = S.parts.length - 1; p >= 0; p--) {
+            var q = S.parts[p]; q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.96; q.vy *= 0.96;
+            if (q.life <= 0) S.parts.splice(p, 1);
+          }
+          if (S.parts.length > 400) S.parts.splice(0, S.parts.length - 400);
+          if (S.hurtT > 0) S.hurtT -= dt;
+        }
+
+        /* ---------- draw ---------- */
+        function draw(now) {
+          drawScene(now);
+          var T = tower();
+          if (S.shield > 0) {
+            ctx.globalAlpha = S.shield;
+            var sg = ctx.createRadialGradient(T.x, T.y - 30, 60, T.x, T.y - 30, 112);
+            sg.addColorStop(0, "rgba(143,211,255,0)"); sg.addColorStop(1, "rgba(143,211,255,0.45)");
+            ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(T.x, T.y - 30, 110, 0, 7); ctx.fill();
+            ctx.strokeStyle = "rgba(190,230,255,0.9)"; ctx.lineWidth = 2; ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+          S.enemies.forEach(function (e) {
+            var r = e.r * (1 + Math.sin(e.ph * 2) * 0.08);
+            var g = ctx.createRadialGradient(e.x, e.y, 2, e.x, e.y, r * 1.8);
+            g.addColorStop(0, e.shooter ? "rgba(255,170,255,0.95)" : "rgba(215,180,255,0.95)");
+            g.addColorStop(0.4, e.shooter ? "rgba(200,60,220,0.7)" : "rgba(140,80,240,0.7)"); g.addColorStop(1, "rgba(90,40,200,0)");
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y, r * 1.8, 0, 7); ctx.fill();
+            ctx.fillStyle = "#1a0a33"; ctx.beginPath(); ctx.arc(e.x - 5, e.y - 2, 2.4, 0, 7); ctx.arc(e.x + 5, e.y - 2, 2.4, 0, 7); ctx.fill();
+          });
+          ctx.fillStyle = "#ff7ad9"; ctx.shadowColor = "#ff7ad9"; ctx.shadowBlur = 12;
+          S.bolts.forEach(function (o) { ctx.beginPath(); ctx.arc(o.x, o.y, 5, 0, 7); ctx.fill(); });
+          ctx.shadowBlur = 0;
+          S.parts.forEach(function (q) { ctx.globalAlpha = Math.max(0, q.life / q.max); ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill(); });
+          ctx.globalAlpha = 1;
+          S.fx.forEach(function (x) {
+            var a = Math.max(0, x.life / x.max);
+            ctx.globalAlpha = a;
+            if (x.k === "slash") {
+              ctx.strokeStyle = "#fff"; ctx.shadowColor = "#b78bff"; ctx.shadowBlur = 20; ctx.lineCap = "round"; ctx.lineWidth = 10 * a + 2;
+              ctx.beginPath(); ctx.moveTo(x.ax, x.ay); ctx.lineTo(x.bx, x.by); ctx.stroke(); ctx.shadowBlur = 0;
+            } else if (x.k === "bolt") {
+              ctx.strokeStyle = "#dff4ff"; ctx.shadowColor = "#7fc8ff"; ctx.shadowBlur = 18; ctx.lineWidth = 3;
+              ctx.beginPath(); x.pts.forEach(function (p, i) { i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); ctx.shadowBlur = 0;
+            } else if (x.k === "flash") {
+              ctx.fillStyle = "rgba(220,240,255,0.35)"; ctx.fillRect(0, 0, W, H);
+            } else if (x.k === "boom") {
+              var rr = 130 * (1 - a * 0.6);
+              var bg = ctx.createRadialGradient(x.x, x.y, 0, x.x, x.y, rr);
+              bg.addColorStop(0, "rgba(255,240,180,0.9)"); bg.addColorStop(0.5, "rgba(255,120,40,0.6)"); bg.addColorStop(1, "rgba(255,60,0,0)");
+              ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x.x, x.y, rr, 0, 7); ctx.fill();
+            } else if (x.k === "fireball") {
+              ctx.globalAlpha = 1; ctx.fillStyle = "#ffcc4d"; ctx.shadowColor = "#ff6a2b"; ctx.shadowBlur = 26;
+              ctx.beginPath(); ctx.arc(x.x, x.y, 14, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+            } else if (x.k === "wind") {
+              ctx.strokeStyle = "rgba(200,240,255,0.7)"; ctx.lineWidth = 3;
+              for (var i = 0; i < 4; i++) { var yy = H - (1 - a) * H * 1.2 + i * 40; ctx.beginPath(); ctx.moveTo(0, yy); ctx.bezierCurveTo(W * 0.3, yy - 40, W * 0.7, yy + 40, W, yy); ctx.stroke(); }
+            }
+            ctx.globalAlpha = 1;
+          });
+          // trail + cursor
+          if (S.trail.length > 1) {
+            ctx.lineCap = "round"; ctx.lineJoin = "round";
+            for (var i = 1; i < S.trail.length; i++) {
+              var p0 = S.trail[i - 1], p1 = S.trail[i], age = (now - p1.t) / 400;
+              ctx.strokeStyle = "rgba(210,180,255," + Math.max(0, 0.8 - age) + ")"; ctx.lineWidth = 6 * (1 - age) + 1;
+              ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+            }
+          }
+          if (S.cur.seen) {
+            var c = S.cur, cr = 9;
+            if (S.pose === "fist") {
+              var ch = Math.min(1, (now - S.fistStart) / 350);
+              cr = 10 + ch * 14; ctx.fillStyle = ch >= 1 ? "#ffb347" : "rgba(255,150,60,0.6)"; ctx.shadowColor = "#ff6a2b"; ctx.shadowBlur = 24 * ch;
+            } else { ctx.fillStyle = S.pose === "pinch" ? "#bfe6ff" : "#f3e8ff"; ctx.shadowColor = "#b78bff"; ctx.shadowBlur = 18; }
+            ctx.beginPath(); ctx.arc(c.x, c.y, cr, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+          }
+          if (S.hurtT > 0) { ctx.fillStyle = "rgba(255,40,80," + S.hurtT * 0.6 + ")"; ctx.fillRect(0, 0, W, H); }
+          drawPreview();
+        }
+        var HAND = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+        function drawPreview() {
+          if (mode !== "hand" || video.readyState < 2) return;
+          var pw = 104, ph = pw * (video.videoHeight / video.videoWidth || 0.75), px = 12, py = H - ph - 46;
+          ctx.save();
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(px, py, pw, ph, 12) : ctx.rect(px, py, pw, ph); ctx.clip();
+          ctx.translate(px + pw, py); ctx.scale(-1, 1);
+          ctx.globalAlpha = 0.85; ctx.drawImage(video, 0, 0, pw, ph); ctx.globalAlpha = 1;
+          var lm = S.lastLm;
+          if (lm) {
+            ctx.strokeStyle = "#b78bff"; ctx.lineWidth = 1.5;
+            HAND.forEach(function (h) { ctx.beginPath(); ctx.moveTo(lm[h[0]].x * pw, lm[h[0]].y * ph); ctx.lineTo(lm[h[1]].x * pw, lm[h[1]].y * ph); ctx.stroke(); });
+            ctx.fillStyle = "#fff"; lm.forEach(function (p) { ctx.fillRect(p.x * pw - 1.5, p.y * ph - 1.5, 3, 3); });
+          }
+          ctx.restore();
+          ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(px, py, pw, ph, 12) : ctx.rect(px, py, pw, ph); ctx.stroke();
+        }
+
+        /* ---------- loop ---------- */
+        var last = 0, paused = false;
+        function loop(now) {
+          var dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+          if (running && !paused) {
+            if (mode === "hand") track(); else touchTick(now);
+            update(dt, now);
+            $("x-pose").textContent = mode === "hand" ? POSE_FA[S.pose] || "" : "حالت لمسی";
+          }
+          if (S) draw(now);
+          requestAnimationFrame(loop);
+        }
+        function gameOver() {
+          running = false; SFX.over();
+          $("x-final").textContent = S.score; $("x-over").hidden = false;
+        }
+
+        /* ---------- start ---------- */
+        async function initHand() {
+          var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+          video.srcObject = stream; video.muted = true; video.setAttribute("playsinline", "");
+          await video.play();
+          var vision = await import(MP);
+          var fs = await vision.FilesetResolver.forVisionTasks(MP + "/wasm");
+          var opts = function (d) { return { baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: "VIDEO", numHands: 1 }; };
+          try { landmarker = await vision.HandLandmarker.createFromOptions(fs, opts("GPU")); }
+          catch (e) { landmarker = await vision.HandLandmarker.createFromOptions(fs, opts("CPU")); }
+        }
+        function useTouch(msg) {
+          mode = "touch";
+          if (video.srcObject) { video.srcObject.getTracks().forEach(function (t) { t.stop(); }); video.srcObject = null; }
+          $("x-touch-help").hidden = false;
+          if (msg) { var el = $("x-err"); el.textContent = msg; el.hidden = false; }
+        }
+        $("x-go").onclick = async function () {
+          var btn = this; btn.disabled = true; btn.textContent = "در حال آماده‌سازی…";
+          try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
+          try {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("no camera");
+            await initHand();
+          } catch (e) {
+            useTouch("دسترسی به دوربین ممکن نشد. صفحه رو مستقیم در سافاری باز کن و اجازه دوربین بده.");
+            btn.textContent = "ادامه با حالت لمسی"; btn.disabled = false;
+            btn.onclick = begin; return;
+          }
+          begin();
+        };
+        function begin() { reset(); $("x-start").hidden = true; running = true; blip(600, 0.15, "sine", 900, 0.1); }
+        $("x-again").onclick = function () { $("x-over").hidden = true; begin(); };
+        $("x-book-btn").onclick = function () { paused = true; $("x-book").hidden = false; };
+        $("x-book-close").onclick = function () { paused = false; $("x-book").hidden = true; last = performance.now(); };
+        window.addEventListener("resize", resize);
+        resize(); reset(); requestAnimationFrame(loop);
+      })();
+    </script>
+  </body>
+</html>
